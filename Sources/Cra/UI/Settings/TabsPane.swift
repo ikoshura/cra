@@ -93,6 +93,11 @@ struct TabsPane: View {
                                   detail: "The sidebar and the window around your pages turn to glass, so what’s behind the window shows through, darkened on a dark theme. The floating sidebar lets the page under it show through, and the now-playing player turns to glass with it.",
                                   isOn: $store.settings.translucentSidebar) { SettingsArt.translucentSidebar }
                 SettingsCardDivider()
+                // GitHub #1153, not in Arc's settings: Arc's floating panel, darker than the page behind it.
+                SettingsSwitchRow("Arc-style floating sidebar",
+                                  detail: "The sidebar that slides in over your page when it’s hidden takes a darker fill than the page behind it, as in Arc. Off, it keeps the look it has.",
+                                  isOn: $store.settings.arcFloatingSidebar) { SettingsArt.arcFloatingSidebar }
+                SettingsCardDivider()
                 // Ideas #366, not in Arc: the now-playing cards in the sidebar's colour (NowPlayingTint).
                 SettingsSwitchRow("Player in the space’s colour",
                                   detail: "The now-playing player at the bottom of the sidebar takes your space’s colour, like a selected tab, instead of Arc’s white or black. With a translucent sidebar it is glass either way.",

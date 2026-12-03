@@ -2455,6 +2455,11 @@
 #1126  Packages/CraCore/Tests/CraCoreTests/WindowCoverageRecheckTests.swift::aHiddenAppLeavesNothing  0eb861dfd483
 #1126  Tests/Scenarios/pip-app-hidden.scenario  450ec71c0ef0
 #1129  Tests/StoreTests.swift::restoredWithoutSelectingOutlivesTheNextArchivePass  726bd8cafc0f
+#1153  Packages/CraCore/Tests/CraCoreTests/ArcFloatingSidebarLookTests.swift::aDarkThemeDarkensThePanel  c3dd836b6b52
+#1153  Packages/CraCore/Tests/CraCoreTests/ArcFloatingSidebarLookTests.swift::aLightThemeDarkensLess  41fe34649c03
+#1153  Packages/CraCore/Tests/CraCoreTests/ArcFloatingSidebarLookTests.swift::offKeepsCrasLook  ab02921bb796
+#1153  Packages/CraCore/Tests/CraCoreTests/ArcFloatingSidebarLookTests.swift::theSettingIsSavedAndOlderSettingsKeepTheSidebarAsItWas  984e712d522b
+#1153  Packages/CraCore/Tests/CraCoreTests/ArcFloatingSidebarLookTests.swift::theSwitchIsOffUntilItIsTurnedOn  5e8c0e0b38e1
 crash-1086-external-schemes Packages/CraCore/Tests/CraCoreTests/MobileExternalLinksTests.swift::aFrameWithoutATapDoesNothing  ddb0de68baae
 crash-1086-external-schemes Packages/CraCore/Tests/CraCoreTests/MobileExternalLinksTests.swift::aTappedLinkToAnotherAppsAddressOpensThatApp  4c21b7b69b3b
 crash-1086-external-schemes Packages/CraCore/Tests/CraCoreTests/MobileExternalLinksTests.swift::theAppsOwnAddressesStay  6d4433526f85

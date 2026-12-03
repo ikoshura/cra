@@ -68,6 +68,15 @@ final class FloatingSidebarController {
     private let blur = NSVisualEffectView()
     private let lift = NSView()
     private var gradientHost: PaletteBackgroundView?
+    /// The black over the panel's fill with Settings ▸ Tabs ▸ "Arc-style floating sidebar" on (GitHub #1153).
+    private let arcScrim = NSView()
+    /// Settings ▸ Tabs ▸ "Arc-style floating sidebar": the panel darker than the page behind it.
+    var arcStyle: () -> Bool = { false }
+    /// The look the panel draws now (GitHub #1153), nil while the setting is off.
+    private var arcLook: ArcFloatingSidebarLook?
+    /// Arc's outline (#1153): a hairline stroked a couple of points inside the sidebar's edge, so neither
+    /// the sidebar's rounded mask nor the pixels a window's edge drops can cut it.
+    private let arcOutline = CAShapeLayer()
     private var trafficLights: FloatingTrafficLights?
     /// The floating sidebar's right edge drags its width, like the anchored sidebar's handle.
     private let resizeHandle = ResizeHandleView()
@@ -81,6 +90,9 @@ final class FloatingSidebarController {
         /// sidebar grown by 5 pt with a 1.5 pt Gaussian edge (shadowRadius 3).
         static let shadowRadius: CGFloat = 3
         static let shadowSpread: CGFloat = 5
+        /// How far inside the sidebar's edge the Arc-style outline is stroked (#1153): far enough that the
+        /// edge pixels the panel drops never reach it, close enough that the sidebar doesn't read narrow.
+        static let arcOutlineInset: CGFloat = 1.5
         static let shadowOpacity: Float = 0.07
         /// How long the first frames of a reveal take to reach the screen (#293, 120 fps: ~25 ms).
         static let firstFrameDelay: CFTimeInterval = 0.025
@@ -354,6 +366,8 @@ final class FloatingSidebarController {
         clipToWindow()
         slider.frame = from
         CATransaction.commit()
+        // It is becoming the docked sidebar, which has no outline (#1153); the next stage draws it again.
+        arcOutline.path = nil
         return true
     }
 
@@ -593,6 +607,7 @@ final class FloatingSidebarController {
         shadowCutout.frame = shadowView.bounds
         shadowCutout.path = cut
         CATransaction.commit()
+        updateArcOutline()
     }
 
     private static let slideKey = "slide"
@@ -706,6 +721,13 @@ final class FloatingSidebarController {
         g.autoresizingMask = [.width, .height]
         slider.addSubview(g)
         gradientHost = g
+        arcScrim.wantsLayer = true
+        arcScrim.autoresizingMask = [.width, .height]
+        arcScrim.isHidden = true
+        slider.addSubview(arcScrim)
+        // Over every view in the panel, and above the layers they add later (#1153).
+        arcOutline.zPosition = 1000
+        slider.layer?.addSublayer(arcOutline)
         let lights = FloatingTrafficLights(panel: p, browserWindow: window)
         lights.willAct = { [weak self] in self?.hide(animated: false) }
         trafficLights = lights
@@ -748,7 +770,7 @@ final class FloatingSidebarController {
         guard panel != nil else { return }
         let pal = palette()
         let t = CraTuning.shared
-        for v in [blur, lift, gradientHost as NSView?].compactMap({ $0 }) { v.frame = slider.bounds }
+        for v in [blur, lift, gradientHost as NSView?, arcScrim].compactMap({ $0 }) { v.frame = slider.bounds }
         gradientHost?.palette = pal
         blur.isHidden = !pal.vibrant
         lift.isHidden = !pal.vibrant
@@ -765,6 +787,37 @@ final class FloatingSidebarController {
         let amount = pal.glass ? Self.glassLift(dark: pal.isDark)
             : SidebarBackdrop.floatingLift(dark: pal.isDark, reduceTransparency: reduce, lift: t.liftActive)
         lift.layer?.backgroundColor = NSColor(white: 1, alpha: amount).cgColor
+        // Arc-style floating sidebar (GitHub #1153): the panel darker than the page behind it. Off, the
+        // panel keeps the fill it has.
+        arcLook = ArcFloatingSidebarLook.look(enabled: arcStyle(), dark: pal.isDark)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        arcScrim.isHidden = arcLook == nil
+        arcScrim.layer?.backgroundColor = NSColor(white: 0, alpha: arcLook?.dim ?? 0).cgColor
+        CATransaction.commit()
+        updateArcOutline()
+    }
+
+    /// The Arc-style outline (#1153): a hairline along the rounded rect the sidebar's corners make, stroked
+    /// well inside its edge. On the edge, its outer half fell in the pixels the panel drops when the reveal
+    /// settles and the panel stops being wider than the sidebar, which left the page-side line cut.
+    private func updateArcOutline() {
+        guard let host = slider.layer else { return }
+        let width = CGFloat(arcLook?.borderWidth ?? 0)
+        let inset = width / 2 + Metrics.arcOutlineInset
+        let radius = max(0, (host.cornerRadius > 0 ? host.cornerRadius : cornerRadius) - inset)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if host.sublayers?.last !== arcOutline { host.addSublayer(arcOutline) }
+        arcOutline.frame = host.bounds
+        arcOutline.lineWidth = width
+        arcOutline.fillColor = nil
+        arcOutline.strokeColor = arcLook == nil ? nil
+            : NSColor(white: arcLook?.outlineWhite == true ? 1 : 0, alpha: arcLook?.borderOpacity ?? 0).cgColor
+        arcOutline.path = arcLook == nil ? nil
+            : CGPath(roundedRect: host.bounds.insetBy(dx: inset, dy: inset),
+                     cornerWidth: radius, cornerHeight: radius, transform: nil)
+        CATransaction.commit()
     }
 
     /// `why`, for cra.log: what brought it out (#679 asks what brought it back after a swipe out of the

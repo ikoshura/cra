@@ -178,7 +178,7 @@ public struct UsageStats: Codable, Equatable, Sendable {
         "startOnNewTab", "tabSleepAfter", "tabSleepOnMemoryPressure", "tabSleepTimerEnabled", "tidyDownloads",
         "tidyTabTitles", "tidyTabs", "toolbarShowsFullURL", "warnBeforeQuitting", "websiteAppearance",
         "allowAppleEventsJavaScript", "perfHidesSiteNames",
-        "autoHideToolbar", "autoHideLittleWindowToolbar", "autoHidePeekToolbar", "commandBarSiteColor", "sidebarSide", "edgeToEdgeRoundedCorners", "pageMargin", "translucentSidebar", "nowPlayingTint", "nowPlayingStyle",
+        "autoHideToolbar", "autoHideLittleWindowToolbar", "autoHidePeekToolbar", "commandBarSiteColor", "sidebarSide", "edgeToEdgeRoundedCorners", "pageMargin", "translucentSidebar", "arcFloatingSidebar", "nowPlayingTint", "nowPlayingStyle",
         "sidebarDensity", "tabHeight", "tabTextSize", "showSpaceHeader", "folderCards", "groupCommandClickedLinks", "switchTabsFromBehind", "swipeBetweenSpaces", "autoPictureInPictureOnSpaceSwitch", "narrowSidebar",
         "sidePanelHeaderAbove",
     ]

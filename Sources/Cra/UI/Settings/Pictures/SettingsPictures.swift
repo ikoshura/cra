@@ -196,6 +196,32 @@ extension SettingsArt {
         }
     }
 
+    /// The floating sidebar over a page: Arc's darker panel with a light outline round it (GitHub #1153).
+    static var arcFloatingSidebar: some View {
+        let t = ArtTint.slate
+        return ArtCanvas(tint: t) {
+            ArtWindow(tint: t) {
+                ArtLines(count: 5, width: 30).padding(.leading, 3).padding(.top, 5)
+            }
+            .at(12, 5)
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(t.theme.blendedToward(.black, 0.28))
+                    .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 0.8))
+                VStack(alignment: .leading, spacing: 2) {
+                    ArtTabRow(favicon: blue, width: 30, title: 0.7, selected: true, height: 6)
+                    ArtTabRow(favicon: red, width: 30, title: 0.5, height: 6)
+                    ArtTabRow(favicon: yellow, width: 30, title: 0.6, height: 6)
+                }
+                .padding(2)
+            }
+            .frame(width: 34, height: 22, alignment: .topLeading)
+            .artLift()
+            .at(6, 16)
+        }
+    }
+
     /// The now-playing card at the bottom of the sidebar in the space's own colour, a selected tab's
     /// white over it, with its play controls (#366).
     static var nowPlayingTint: some View {
