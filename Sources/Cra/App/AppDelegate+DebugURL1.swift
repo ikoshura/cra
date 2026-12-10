@@ -477,6 +477,9 @@ extension AppDelegate {
         if let v = dict["pageMarginSetting"].flatMap(Double.init) { store.settings.pageMargin = v; return true }
         if let v = dict["liquidGlassSidebarControls"] { store.settings.liquidGlassSidebarControls = v == "on"; return true }
         if let v = dict["sidebarGlassActiveOnly"] { store.settings.sidebarGlassActiveOnly = v == "on"; return true }
+        if let v = dict["sidebarGlassMonochromeTint"] { store.settings.sidebarGlassMonochromeTint = v == "on"; return true }
+        if let v = dict["sidebarGlassFadeInactive"] { store.settings.sidebarGlassFadeInactive = v == "on"; return true }
+        if let v = dict["thinFloatingSidebarOutline"] { store.settings.thinFloatingSidebarOutline = v == "on"; return true }
         if let value = dict["sidebarGlassOpacity"].flatMap(Double.init) {
             store.settings.sidebarGlassOpacity = AppSettings.clampedSidebarGlassOpacity(value)
             return true

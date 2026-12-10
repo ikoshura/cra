@@ -756,7 +756,10 @@ final class FavoritesGridView: NSView {
     var preparesControlGlass = false {
         didSet {
             guard preparesControlGlass != oldValue else { return }
-            for tile in tiles.values { tile.refreshGlass() }
+            for tile in tiles.values {
+                tile.refreshGlass()
+                tile.refresh()
+            }
         }
     }
 
@@ -1099,6 +1102,7 @@ final class FavoritesGridView: NSView {
             standalone = store.isStandalone(space: spaceID)
             closed = store.isFavoritesEmptyStateDismissed(space.favoritesContainerID)
             let activeOnly = store.settings.sidebarGlassActiveOnly
+            let glassOn = SidebarControlGlass.opacity(in: store.settings) != nil
             let newTabSelected = activeOnly && ui.newTabPlaceholderActive && store.focusedSpaceID(window: ui.windowID) == spaceID
             let glassOpacity = newTabSelected ? nil : SidebarControlGlass.opacity(in: store.settings)
             let logoOutline = store.settings.favoriteLogoOutline
@@ -1140,6 +1144,9 @@ final class FavoritesGridView: NSView {
                                                           tileColor: item.tab?.tileColor, selected: open != nil, openCell: open,
                                                           unread: panes.contains(where: \.isUnread), focus: ui.keyboardFocusID == item.id,
                                                           glassOpacity: activeOnly && open == nil ? nil : glassOpacity,
+                                                          dimForActiveGlass: activeOnly && glassOn && store.settings.sidebarGlassFadeInactive && open == nil,
+                                                          glassLook: glassOn,
+                                                          glassMonochromeTint: activeOnly && store.settings.sidebarGlassMonochromeTint,
                                                           logoOutline: logoOutline, peek: peek,
                                                           agent: MCPAgentPresence.tileShowsFace(panes: panes.map(\.id), working: agents),
                                                           agentMark: agentMark, keyRing: ui.keyRing == .item(item.id),
@@ -1815,6 +1822,12 @@ struct FavoriteTileModel: Equatable {
     var unread: Bool
     var focus: Bool
     var glassOpacity: CGFloat?
+    /// With glass on active items only, the unselected tiles fade back so the one in glass stands out.
+    var dimForActiveGlass: Bool = false
+    /// Liquid Glass is active. Stays true while ⌘T holds the selection, so the tile keeps its glass styling.
+    var glassLook: Bool = false
+    /// Hide the open tile's coloured rim while its glass is showing.
+    var glassMonochromeTint: Bool = false
     /// Settings ▸ Tabs "Outline the open favorite in its logo’s colors" (off: Arc's rim in the icon's main colour, #1048).
     var logoOutline = false
     /// A Peek open or waiting on one of the favorite's panes: the peeked page's favicon, worn as
@@ -2218,7 +2231,8 @@ final class FavoriteTileView: NSView, ArcTooltipTarget, NSDraggingSource {
             }
             return
         }
-        let tint = m.tileColor ?? m.openCell.flatMap { id in m.cells.first { $0.id == id }?.rimColor }
+        // The open cell's rim colour tinted the glass; with the colour hidden it is a plain material.
+        let tint = m.glassMonochromeTint ? nil : (m.tileColor ?? m.openCell.flatMap { id in m.cells.first { $0.id == id }?.rimColor })
         let style = GlassStyle(opacity: opacity, dark: tileIsDark, tint: tint, customColor: m.tileColor != nil)
         guard style != glassStyle else { return }
         glassStyle = style
@@ -2232,24 +2246,37 @@ final class FavoriteTileView: NSView, ArcTooltipTarget, NSDraggingSource {
         return m.tileColor.flatMap(HexColor.luminance).map { $0 < 0.5 } ?? palette.isDark
     }
 
-    private func refresh() {
+    func refresh() {
         guard let m = model, let palette else { return }
         let dark = tileIsDark
         let colors = SidebarColors(palette)
+        // Only the background fades on unselected tiles under active-only glass: the icons keep their ink,
+        // and a hairline keeps the tile's shape. The open tile's glass needs no such marker.
+        let dimmed = m.dimForActiveGlass
+        // Liquid Glass draws no coloured border. The toggle swaps the open tile's logo colour for the same
+        // tint a selected tab wears, so the glass still shows which Favorite is open.
+        let monochromeGlass = m.glassLook && m.glassMonochromeTint
+        let base = NSColor(hovering ? palette.pillHoverFill : palette.pillFill)
+        let resting = dimmed ? base.withAlphaComponent(base.alphaComponent * 0.6) : base
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if let hex = m.tileColor {
-            layer?.backgroundColor = NSColor(hex: hex).cgColor
-            shade.backgroundColor = (m.selected || hovering ? (dark ? NSColor.white.withAlphaComponent(0.12) : NSColor.black.withAlphaComponent(0.07)) : .clear).cgColor
+            let picked = NSColor(hex: hex)
+            let fill: NSColor = monochromeGlass ? (m.selected ? colors.selectedFill : resting)
+                : dimmed ? picked.withAlphaComponent(picked.alphaComponent * 0.6) : picked
+            layer?.backgroundColor = fill.cgColor
+            shade.backgroundColor = (!monochromeGlass && !dimmed && (m.selected || hovering) ? (dark ? NSColor.white.withAlphaComponent(0.12) : NSColor.black.withAlphaComponent(0.07)) : .clear).cgColor
         } else {
             // Arc's open tile: plain white on a light space, a light fill leaning to the icon's colour on a dark one (#1396).
             let openCell = m.cells.first { $0.id == m.openCell } ?? m.cells.first
             let arcFill = FavoriteFill.arc(mainColor: openCell?.rimColor, dark: palette.isDark)
-            let fill: NSColor = m.selected ? NSColor(hex: arcFill.color).withAlphaComponent(CGFloat(arcFill.alpha))
-                : NSColor(hovering ? palette.pillHoverFill : palette.pillFill)
+            let fill: NSColor = monochromeGlass ? (m.selected ? colors.selectedFill : resting)
+                : m.selected ? NSColor(hex: arcFill.color).withAlphaComponent(CGFloat(arcFill.alpha)) : resting
             layer?.backgroundColor = fill.cgColor
             shade.backgroundColor = NSColor.clear.cgColor
         }
+        layer?.borderWidth = dimmed ? 0.5 : 0
+        layer?.borderColor = dimmed ? colors.textPrimary.withAlphaComponent(0.07).cgColor : nil
         if m.logoOutline {
             let selectedCell = m.cells.first { $0.id == m.openCell } ?? m.cells.first
             rim.colors = FavoriteSelectionTint.colors(iconColors: selectedCell?.selectionColors, dark: dark)
@@ -2269,7 +2296,8 @@ final class FavoriteTileView: NSView, ArcTooltipTarget, NSDraggingSource {
             rim.colors = dia + [dia[0]]
             rim.opacity = 0.9
         }
-        rim.isHidden = !m.selected && !agentRim
+        // No coloured border while the tile wears Liquid Glass; the glass and its tint mark the selection.
+        rim.isHidden = m.glassLook || (!m.selected && !agentRim)
         // Arc's soft shadow under the open tile (#1237), down whichever way the layer is flipped.
         let shadow = FavoriteTileShadow.arc(selected: m.selected)
         shadowCaster.isHidden = shadow == nil

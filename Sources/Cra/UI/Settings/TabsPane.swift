@@ -155,8 +155,23 @@ struct TabsPane: View {
                 if glassEnabled {
                     SettingsCardDivider()
                     SettingsSwitchRow("Glass on active items only",
-                                      detail: "Show glass on the selected Favorite or tab, and on the sidebar address bar while editing it.",
+                                      detail: "Show glass on the selected Favorite or tab, and on the sidebar address bar while editing it. The other Favorites fade back so the one in glass stands out.",
                                       isOn: $store.settings.sidebarGlassActiveOnly) { SettingsArt.liquidGlassSidebarControls(activeOnly: true) }
+                    if store.settings.sidebarGlassActiveOnly {
+                        SettingsCardDivider()
+                        SettingsSwitchRow("Monochrome tint on glass",
+                                          detail: "Use a monochrome tint like the selected tab on the open Favorite, instead of its logo colour. With glass on every Favorite there would be nothing to mark the open one, so this applies only to active items.",
+                                          isOn: $store.settings.sidebarGlassMonochromeTint) { SettingsArt.liquidGlassSidebarControls(activeOnly: true) }
+                        SettingsCardDivider()
+                        SettingsSwitchRow("Fade inactive items on glass",
+                                          detail: "Fade the backgrounds of unselected Favorites and the idle address bar with a thin hairline, so the item in glass stands out. Off, everything keeps its usual fill.",
+                                          isOn: $store.settings.sidebarGlassFadeInactive) { SettingsArt.liquidGlassSidebarControls(activeOnly: true) }
+                        SettingsCardDivider()
+                        SettingsSwitchRow("Thin floating sidebar outline",
+                                          detail: "Draw the floating sidebar’s outline as the same dim hairline instead of Arc’s 1 pt white line.",
+                                          isOn: $store.settings.thinFloatingSidebarOutline,
+                                          enabled: store.settings.floatingSidebarOutline) { SettingsArt.floatingSidebarOutline }
+                    }
                     SettingsCardDivider()
                     SettingsFeatureRow("Glass opacity",
                                        detail: "At 0%, sidebar controls use their usual backgrounds.",

@@ -16,6 +16,13 @@ cra://open?url=${PAGE}?n=two
 cra://action/favoriteTab
 until-log cra://debug?sidebarControlMaterials=favorite&tiles=1 favorite: (glass tiles=1/2 supported=true|glass tiles=0/2 supported=false)
 until-log cra://debug?sidebarControlMaterials=resting resting: favorite=.* address=flat
+# Liquid Glass draws no coloured border; the tint option changes the selected tile's colour, not the rim.
+cra://debug?favoriteRims=rim-default
+expect-log Cra favorite rims rim-default: (none|tile1)
+cra://debug?sidebarGlassMonochromeTint=on
+until-log cra://debug?favoriteRims=rim-selected-tint Cra favorite rims rim-selected-tint: (none|tile1)
+cra://debug?sidebarGlassMonochromeTint=off
+until-log cra://debug?favoriteRims=rim-default-again Cra favorite rims rim-default-again: (none|tile1)
 # The New Tab placeholder takes the selection until the command bar closes.
 cra://action/newTab
 until-log cra://debug?commandBarRows=new-tab command bar rows new-tab: open=1 mode=newTab

@@ -875,6 +875,7 @@ final class SidebarTopBarView: NSView {
         (chevron as? DevMenuChevron)?.tint = colors.textTertiary
         pill.glassOnlyWhenEditing = store.settings.sidebarGlassActiveOnly
         pill.glassOpacity = compact ? SidebarControlGlass.opacity(in: store.settings) : nil
+        pill.fadeWhenIdle = store.settings.sidebarGlassActiveOnly && store.settings.sidebarGlassFadeInactive && pill.glassOpacity != nil
         pill.isHidden = !compact
         if !compact { pill.endEditing(commit: false) }
         if compact, let peek {
@@ -1137,6 +1138,7 @@ final class SidebarURLPill: NSView, NSTextFieldDelegate {
     private let label = NSTextField.sidebarLabel(size: 13)
     private let glassBackground = SidebarControlGlass()
     var glassOnlyWhenEditing = false
+    var fadeWhenIdle = false { didSet { if fadeWhenIdle != oldValue { refreshFill() } } }
     var glassOpacity: CGFloat? { didSet { if glassOpacity != oldValue { refreshFill() } } }
     /// The magnifier before "Search..." while there's no page (#1400).
     private let glass = SidebarFieldGlass()
@@ -1290,7 +1292,13 @@ final class SidebarURLPill: NSView, NSTextFieldDelegate {
 
     private func refreshFill() {
         let highlighted = hovering || field != nil
-        layer?.backgroundColor = (highlighted ? colors.pillHoverFill : colors.pillFill).cgColor
+        let base: NSColor = highlighted ? colors.pillHoverFill : colors.pillFill
+        // With glass only on active items, the idle address fades back like an unselected Favorite; its
+        // hairline keeps the pill's shape. Editing brings the glass and the ordinary fill back.
+        let dimmed = fadeWhenIdle && field == nil && !hovering
+        layer?.backgroundColor = (dimmed ? base.withAlphaComponent(base.alphaComponent * 0.6) : base).cgColor
+        layer?.borderWidth = dimmed ? 0.5 : 0
+        layer?.borderColor = dimmed ? colors.textPrimary.withAlphaComponent(0.07).cgColor : nil
         if let glassOpacity, !glassOnlyWhenEditing || field != nil {
             glassBackground.show(in: self, opacity: glassOpacity, dark: colors.isDark)
         } else {

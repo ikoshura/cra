@@ -27,6 +27,8 @@ final class FloatingSidebarController {
     var staysShown: () -> Bool = { false }
     /// Settings ▸ General ▸ "Floating sidebar outline" (#1277): whether the panel draws its edge line at all.
     var outline: () -> Bool = { true }
+    /// Active-only glass with the opt-in "Thin floating sidebar outline": the panel uses the dim hairline.
+    var thinOutline: () -> Bool = { false }
     /// Out whatever the pointer does, for a scenario on screen (cra://debug?floatingSidebar=hold), where
     /// the real pointer is somewhere else and the poll would send the sidebar away.
     var heldOut = false
@@ -1115,9 +1117,11 @@ final class FloatingSidebarController {
         // Arc's outline just inside the dark panel's edge (#1219). A layer's border draws over its sublayers, so it
         // stays on top of the material, the lift and the theme, and follows the rounded corners.
         let edgeDark = SidebarBackdrop.floatingMaterialDark(paletteDark: pal.isDark, overMaterial: pal.solid, lightMaterial: pal.lightMaterial)
-        let edge = SidebarBackdrop.floatingEdgeAlpha(dark: edgeDark, enabled: outline())
-        slider.layer?.borderWidth = edge > 0 ? SidebarBackdrop.floatingEdgeWidth : 0
-        slider.layer?.borderColor = NSColor(white: 1, alpha: edge).cgColor
+        let thin = outline() && thinOutline()
+        let edge = thin ? 0.07 : SidebarBackdrop.floatingEdgeAlpha(dark: edgeDark, enabled: outline())
+        slider.layer?.borderWidth = edge > 0 ? (thin ? 0.5 : SidebarBackdrop.floatingEdgeWidth) : 0
+        let edgeInk: Double = thin && !pal.isDark ? 0 : 1
+        slider.layer?.borderColor = NSColor(white: edgeInk, alpha: edge).cgColor
         let line = "\(dark ? "dark" : "light") material, lift \(String(format: "%.2f", amount)), "
             + "text \(pal.isDark ? "light" : "dark"), docked=\(docked == nil ? 0 : 1)"
             + ", mix=\(groundsMix ? 1 : 0), vibrant=\(material.vibrant ? 1 : 0)"
@@ -1142,7 +1146,8 @@ final class FloatingSidebarController {
     /// white's alpha, e.g. "1@0.30".
     var outlineReadout: String {
         guard let l = slider.layer, l.borderWidth > 0, let c = l.borderColor else { return "none" }
-        return "\(Int(l.borderWidth))@\(String(format: "%.2f", c.alpha))"
+        let w = l.borderWidth == 0.5 ? "0.5" : String(format: "%.0f", l.borderWidth)
+        return "\(w)@\(String(format: "%.2f", c.alpha))"
     }
     /// cra://debug?floatingSidebar=corners (#1219): "panel=<pt> sidebar=<pt> edge=<w@alpha|none>", the radius macOS cuts the
     /// panel's window to, as its frame view reports it, the sidebar's own corner radius, and the outline it draws.

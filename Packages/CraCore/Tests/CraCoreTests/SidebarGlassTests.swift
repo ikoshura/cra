@@ -104,6 +104,41 @@ struct SidebarGlassTests {
         #expect(!saved.liquidGlassSidebarControls)
     }
 
+    @Test func theThinFloatingOutlineIsAnOptIn() throws {
+        #expect(AppSettings().floatingSidebarOutline)
+        #expect(!AppSettings().thinFloatingSidebarOutline)
+        let older = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"floatingSidebarOutline":false}"#.utf8))
+        #expect(!older.thinFloatingSidebarOutline)
+        var settings = AppSettings()
+        settings.thinFloatingSidebarOutline = true
+        let saved = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(saved.thinFloatingSidebarOutline)
+        #expect(UsageStats.reportedSettings.contains("thinFloatingSidebarOutline"))
+    }
+
+    @Test func fadingInactiveGlassControlsIsAnOptIn() throws {
+        #expect(!AppSettings().sidebarGlassFadeInactive)
+        let older = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"liquidGlassSidebarControls":true}"#.utf8))
+        #expect(!older.sidebarGlassFadeInactive)
+        var settings = AppSettings()
+        settings.sidebarGlassFadeInactive = true
+        let saved = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(saved.sidebarGlassFadeInactive)
+        #expect(UsageStats.reportedSettings.contains("sidebarGlassFadeInactive"))
+    }
+
+    @Test func theMonochromeGlassTintIsOptional() throws {
+        #expect(!AppSettings().sidebarGlassMonochromeTint)
+        let decoder = JSONDecoder()
+        let older = try decoder.decode(AppSettings.self, from: Data(#"{"liquidGlassSidebarControls":true}"#.utf8))
+        #expect(!older.sidebarGlassMonochromeTint)
+        var settings = AppSettings()
+        settings.sidebarGlassMonochromeTint = true
+        let saved = try decoder.decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(saved.sidebarGlassMonochromeTint)
+        #expect(UsageStats.reportedSettings.contains("sidebarGlassMonochromeTint"))
+    }
+
     @Test func glassOpacityDefaultsTo65AndRemembersItsValue() throws {
         let decoder = JSONDecoder()
         func load(_ json: String) throws -> AppSettings {

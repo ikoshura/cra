@@ -1017,6 +1017,17 @@ public struct AppSettings: Codable, Equatable {
     public var liquidGlassSidebarControls: Bool = false
     /// Limit the material to the selected sidebar item and the address field during in-place editing.
     public var sidebarGlassActiveOnly: Bool = false
+    /// Fade the background of unselected Favorites and the idle address bar, with a hairline, so the item
+    /// in glass stands out. Only offered with active-only glass; off by default.
+    public var sidebarGlassFadeInactive: Bool = false
+    /// Use the dim hairline of faded controls on the floating sidebar instead of Arc's 1 pt white line.
+    /// Only offered with active-only glass; off by default.
+    public var thinFloatingSidebarOutline: Bool = false
+    /// Tint the open Favorite with a monochrome selected-tab tint instead of its logo colour. Liquid Glass
+    /// never draws the coloured border. Only used with `sidebarGlassActiveOnly`, where the glass itself marks
+    /// the open Favorite; with glass on every tile a monochrome tint would leave nothing to pick it out.
+    /// Off (the default) keeps today's coloured tile.
+    public var sidebarGlassMonochromeTint: Bool = false
     private static let defaultSidebarGlassOpacity: Double = 65
     /// Opacity of the decorative glass view, in whole percent.
     public var sidebarGlassOpacity: Double = Self.defaultSidebarGlassOpacity
@@ -1513,6 +1524,9 @@ extension AppSettings {
         translucentSidebar = try c.decodeIfPresent(Bool.self, forKey: .translucentSidebar) ?? false
         liquidGlassSidebarControls = try c.decodeIfPresent(Bool.self, forKey: .liquidGlassSidebarControls) ?? false
         sidebarGlassActiveOnly = try c.decodeIfPresent(Bool.self, forKey: .sidebarGlassActiveOnly) ?? false
+        sidebarGlassFadeInactive = try c.decodeIfPresent(Bool.self, forKey: .sidebarGlassFadeInactive) ?? false
+        thinFloatingSidebarOutline = try c.decodeIfPresent(Bool.self, forKey: .thinFloatingSidebarOutline) ?? false
+        sidebarGlassMonochromeTint = try c.decodeIfPresent(Bool.self, forKey: .sidebarGlassMonochromeTint) ?? false
         sidebarGlassOpacity = Self.clampedSidebarGlassOpacity((try? c.decode(Double.self, forKey: .sidebarGlassOpacity)) ?? Self.defaultSidebarGlassOpacity)
         floatingSidebarOutline = try c.decodeIfPresent(Bool.self, forKey: .floatingSidebarOutline) ?? true
         nowPlayingTint = (try? c.decodeIfPresent(NowPlayingTint.self, forKey: .nowPlayingTint)) ?? .arc

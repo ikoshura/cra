@@ -271,6 +271,10 @@ extension MainWindowController {
         f.tintTransmission = SpaceBackground.transmission
         // GitHub #1277: the line around a dark floating panel can be turned off.
         f.outline = { [weak self] in self?.store.settings.floatingSidebarOutline ?? true }
+        f.thinOutline = { [weak self] in
+            guard let s = self?.store.settings, s.thinFloatingSidebarOutline, s.sidebarGlassActiveOnly else { return false }
+            return SidebarControlGlass.opacity(in: s) != nil
+        }
         // Settings ▸ General ▸ "Show the hidden sidebar without waiting" (#1229): no wait at the edge.
         f.revealWait = { [weak self] in
             FloatingSidebarGeometry.revealWait(atOnce: self?.app.store.settings.revealHiddenSidebarAtOnce == true)
